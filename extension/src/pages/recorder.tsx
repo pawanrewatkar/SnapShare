@@ -103,7 +103,7 @@ function ScreenScreenshot({ split, auto }: { split: 'visible' | 'region' | null;
   const [shot, setShot] = useState<ImageBitmap | null>(null); // region mode: image to crop
   const started = useRef(false);
 
-  // Split view: open Chrome's picker straight away; fall back to the button if that isn't possible.
+  // Open Chrome's window/screen picker straight away; fall back to the button if that isn't possible.
   useEffect(() => {
     if (!auto || started.current) return;
     started.current = true;
@@ -145,7 +145,8 @@ function ScreenScreenshot({ split, auto }: { split: 'visible' | 'region' | null;
       const bmp = await grabFrame(stream);
       stream.getTracks().forEach((t) => t.stop());
       stream = null;
-      if (split === 'region') {
+      // Screen/window and split "Select region": let the user crop the captured window (e.g. page + DevTools).
+      if (split !== 'visible') {
         if (win.id !== undefined) await chrome.windows.update(win.id, { state: 'maximized', focused: true }).catch(() => undefined);
         setShot(bmp);
         return;
@@ -168,7 +169,10 @@ function ScreenScreenshot({ split, auto }: { split: 'visible' | 'region' | null;
         bitmap={shot}
         onCancel={() => window.close()}
         onCapture={async (r) => {
-          await saveScreenShot(await bitmapToPng(shot, r), r.width, r.height, true);
+          await saveScreenShot(await bitmapToPng(shot, r), r.width, r.height, !!split);
+        }}
+        onCaptureAll={async () => {
+          await saveScreenShot(await bitmapToPng(shot), shot.width, shot.height, !!split);
         }}
       />
     );
@@ -196,7 +200,17 @@ function ScreenScreenshot({ split, auto }: { split: 'visible' | 'region' | null;
 type Box = { x: number; y: number; width: number; height: number };
 
 /** Drag to select an area of a captured image; drag inside to move it, drag edges/corners to resize. */
-function RegionCrop({ bitmap, onCancel, onCapture }: { bitmap: ImageBitmap; onCancel: () => void; onCapture: (r: Box) => Promise<void> }) {
+function RegionCrop({
+  bitmap,
+  onCancel,
+  onCapture,
+  onCaptureAll,
+}: {
+  bitmap: ImageBitmap;
+  onCancel: () => void;
+  onCapture: (r: Box) => Promise<void>;
+  onCaptureAll?: () => Promise<void>;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [box, setBox] = useState<Box | null>(null); // in displayed (CSS) pixels
   const [saving, setSaving] = useState(false);
@@ -310,6 +324,17 @@ function RegionCrop({ bitmap, onCancel, onCapture }: { bitmap: ImageBitmap; onCa
       </div>
       <div className="flex gap-2">
         <Button onClick={onCancel}>Cancel (Esc)</Button>
+        {onCaptureAll && (
+          <Button
+            disabled={saving}
+            onClick={() => {
+              setSaving(true);
+              void onCaptureAll().finally(() => setSaving(false));
+            }}
+          >
+            Capture whole image
+          </Button>
+        )}
         <Button variant="primary" loading={saving} disabled={!box || box.width < 4 || box.height < 4} onClick={() => void capture()}>
           Capture (Enter)
         </Button>

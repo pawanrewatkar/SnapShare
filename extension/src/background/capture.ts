@@ -237,7 +237,9 @@ async function captureFullPage(tab: TabInfo): Promise<CaptureResult> {
 
 async function captureScreen(split?: 'visible' | 'region'): Promise<CaptureResult> {
   // getDisplayMedia needs a visible document with the browser picker; the recorder window hosts it.
-  await openRecorderWindow({ action: 'screenshot', ...(split ? { split: split } : {}) });
+  // Opens Chrome's window/screen picker straight away (no instruction page). Window capture includes
+  // DevTools when it's docked, which a tab capture never can.
+  await openRecorderWindow({ action: 'screenshot', auto: '1', ...(split ? { split: split } : {}) });
   return { ok: true };
 }
 
