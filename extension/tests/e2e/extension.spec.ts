@@ -159,6 +159,28 @@ test('region capture: overlay selection is cropped to the selected size; Esc can
   expect(cap?.height).toBe(200);
 });
 
+test('region capture works when another extension swallows clicks and Enter keydown page-wide', async () => {
+  const { page, tabId } = await fixtureTab();
+  // Mimic page tools (font inspectors etc.) that block 'click' and 'keydown' before anyone else sees them.
+  await page.evaluate(() => {
+    for (const t of ['click', 'keydown']) window.addEventListener(t, (e) => { e.stopImmediatePropagation(); e.preventDefault(); }, true);
+  });
+  const ctl = await extPage('popup.html');
+  await send(ctl, { type: 'capture', mode: 'region', tabId });
+  await page.bringToFront();
+  await page.waitForSelector('[data-snapshare="region"]', { state: 'attached' });
+  const editorPromise = ctx.waitForEvent('page', (p) => p.url().includes('editor.html'));
+  await page.mouse.move(100, 100);
+  await page.mouse.down();
+  await page.mouse.move(300, 250, { steps: 8 });
+  await page.mouse.up();
+  await page.locator('button.ok').click();
+  const editor = await editorPromise;
+  const cap = await readCapture(ctl, new URL(editor.url()).searchParams.get('id')!);
+  expect(cap?.width).toBe(200);
+  expect(cap?.height).toBe(150);
+});
+
 test('capturing a browser-internal page fails with a clear message', async () => {
   const p = await ctx.newPage();
   await p.goto('chrome://version');

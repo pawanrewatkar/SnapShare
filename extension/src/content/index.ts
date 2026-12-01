@@ -262,6 +262,8 @@ const Z = '2147483647';
       if (done) return;
       done = true;
       window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('keyup', onKey, true);
+      document.removeEventListener('keydown', onKey, true);
       unmount();
       await nextFrame();
       await wait(50);
@@ -272,7 +274,10 @@ const Z = '2147483647';
       }
     };
 
+    const openedAt = performance.now();
     const onKey = (e: KeyboardEvent) => {
+      // Ignore the release of a key that was already held when the overlay appeared.
+      if (e.type === 'keyup' && performance.now() - openedAt < 400) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
@@ -283,7 +288,10 @@ const Z = '2147483647';
         void finish(true);
       }
     };
+    // Listen on both keydown and keyup (and window + document) in case another extension blocks one of them.
     window.addEventListener('keydown', onKey, true);
+    window.addEventListener('keyup', onKey, true);
+    document.addEventListener('keydown', onKey, true);
 
     /** What the pointer is over: an edge/corner of the selection (resize), its inside (move) or nothing. */
     const hitTest = (px: number, py: number): { mode: 'move' } | { mode: 'resize'; edges: Edges } | null => {
@@ -374,8 +382,16 @@ const Z = '2147483647';
       layer.style.cursor = cursorFor(hitTest(e.clientX, e.clientY));
       showActions();
     });
-    shadow.querySelector('.ok')!.addEventListener('click', () => void finish(true));
-    shadow.querySelector('.cancel')!.addEventListener('click', () => void finish(false));
+    // Other extensions (e.g. font inspectors) can swallow 'click' events page-wide, so the buttons also
+    // react to a press-and-release on them, which those tools leave alone (dragging uses the same events).
+    for (const [cls, confirmed] of [['.ok', true], ['.cancel', false]] as const) {
+      const btn = shadow.querySelector(cls) as HTMLElement;
+      let pressed = false;
+      btn.addEventListener('mousedown', (e) => { if (e.button === 0) pressed = true; });
+      btn.addEventListener('mouseleave', () => { pressed = false; });
+      btn.addEventListener('mouseup', (e) => { if (pressed && e.button === 0) void finish(confirmed); pressed = false; });
+      btn.addEventListener('click', () => void finish(confirmed));
+    }
     paint();
   }
 
