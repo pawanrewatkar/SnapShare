@@ -25,9 +25,18 @@ ol.steps li:before{content:counter(s);position:absolute;left:18px;top:14px;width
 code{background:#1d2754;padding:2px 6px;border-radius:6px;font-size:14px}
 .cta{text-align:center;background:linear-gradient(135deg,rgba(99,102,241,.25),rgba(34,211,238,.15));border:1px solid var(--line);border-radius:20px;padding:44px 20px}
 footer{color:var(--muted);text-align:center;padding:30px 0;font-size:14px}
+/* Christmas theme (html.xmas, set by xmas.js) */
+html.xmas{--brand:#dc2626;--brand2:#facc15}
+html.xmas header{background:radial-gradient(800px 400px at 50% -10%,rgba(220,38,38,.35),transparent),radial-gradient(600px 300px at 80% 10%,rgba(22,163,74,.25),transparent)}
+html.xmas .btn{background:linear-gradient(135deg,#dc2626,#16a34a);box-shadow:0 10px 30px rgba(220,38,38,.35)}
+html.xmas .btn.ghost{background:transparent;box-shadow:none}
+.xbanner{display:none}html.xmas .xbanner{display:block;text-align:center;padding:8px;background:linear-gradient(90deg,#b91c1c,#15803d);font-weight:600;font-size:14px}
+html.xmas ol.steps li:before{background:#16a34a}
 </style>
+<script src="/xmas.js"></script>
 </head>
 <body>
+<div class="xbanner">🎄 Merry Christmas & Happy New Year from SnapShare 🎁</div>
 <div class="wrap"><nav><div class="logo">Snap<span>Share</span></div><a class="btn ghost" href="/api/download">Download</a></nav></div>
 
 <header><div class="wrap">
@@ -85,6 +94,7 @@ footer{color:var(--muted);text-align:center;padding:30px 0;font-size:14px}
 
 <footer>© <span id="y"></span> SnapShare</footer>
 <script>
+fetch('/api/visit', { method: 'POST', keepalive: true }).catch(() => {});
 document.getElementById('y').textContent = new Date().getFullYear();
 fetch('/version.json').then(r => r.json()).then(v => {
   document.getElementById('ver').textContent = `Version ${v.version} · ${(v.size / 1048576).toFixed(1)} MB · Free · For Google Chrome`;

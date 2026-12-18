@@ -10,6 +10,14 @@ export async function GET(req: Request): Promise<Response> {
   if (!pass || !same(given, pass)) return Response.json({ error: 'Wrong password' }, { status: 401 });
   const db = redis();
   if (!db) return Response.json({ error: 'Storage not connected (add Upstash Redis in Vercel)' }, { status: 500 });
-  const [total, daily] = await Promise.all([db.get<number>('dl:total'), db.hgetall<Record<string, number>>('dl:daily')]);
-  return Response.json({ total: total ?? 0, daily: daily ?? {} }, { headers: { 'Cache-Control': 'no-store' } });
+  const [total, daily, visits, visitDaily] = await Promise.all([
+    db.get<number>('dl:total'),
+    db.hgetall<Record<string, number>>('dl:daily'),
+    db.get<number>('visit:total'),
+    db.hgetall<Record<string, number>>('visit:daily'),
+  ]);
+  return Response.json(
+    { total: total ?? 0, daily: daily ?? {}, visits: visits ?? 0, visitDaily: visitDaily ?? {} },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
 }
