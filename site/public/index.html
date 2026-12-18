@@ -23,7 +23,6 @@ table{width:100%;border-collapse:collapse;background:var(--card);border-radius:1
 ol.steps{counter-reset:s;list-style:none;padding:0;display:grid;gap:14px;max-width:760px;margin:auto}ol.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px 16px 64px;position:relative}
 ol.steps li:before{content:counter(s);position:absolute;left:18px;top:14px;width:32px;height:32px;border-radius:50%;background:var(--brand);display:grid;place-items:center;font-weight:700}
 code{background:#1d2754;padding:2px 6px;border-radius:6px;font-size:14px}
-details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;max-width:760px;margin:10px auto}summary{cursor:pointer;font-weight:600}details p{color:var(--muted);margin-top:8px}
 .cta{text-align:center;background:linear-gradient(135deg,rgba(99,102,241,.25),rgba(34,211,238,.15));border:1px solid var(--line);border-radius:20px;padding:44px 20px}
 footer{color:var(--muted);text-align:center;padding:30px 0;font-size:14px}
 </style>
@@ -77,14 +76,6 @@ footer{color:var(--muted);text-align:center;padding:30px 0;font-size:14px}
     <li>Pin SnapShare: click the puzzle icon 🧩 in the toolbar, then the pin next to SnapShare.</li>
     <li>Click the SnapShare icon and <b>sign in with Google</b>. Your captures are saved to <code>Drive › SnapShare</code>.</li>
   </ol>
-</div></section>
-
-<section><div class="wrap">
-  <h2>Questions</h2>
-  <details><summary>How do I update to a new version?</summary><p>Download again, unzip into the <b>same folder</b> (replace the files), then click ↻ on SnapShare in <code>chrome://extensions</code>.</p></details>
-  <details><summary>How do I record the NVDA screen reader or other system sound?</summary><p>Screen recording → Screen / window → tick System audio → in Chrome's picker choose <b>Entire screen</b> and switch on <b>Also share system audio</b>.</p></details>
-  <details><summary>How do I capture the page together with Inspect (DevTools)?</summary><p>Open DevTools, then use Visible area or Select region. Choose your Chrome window in the picker.</p></details>
-  <details><summary>Is it safe? What can it access?</summary><p>It only creates and reads the files it saved in your Google Drive (the <code>drive.file</code> permission). It cannot see your other Drive files.</p></details>
 </div></section>
 
 <section><div class="wrap cta">
