@@ -117,6 +117,7 @@ const Z = '2147483647';
     if (!progressHost) {
       progressHost = document.createElement('div');
       progressHost.setAttribute('data-snapshare', 'progress');
+      shieldHost(progressHost);
       const shadow = progressHost.attachShadow({ mode: 'open' });
       shadow.innerHTML = `<style>
         .box{position:fixed;right:16px;bottom:16px;z-index:${Z};background:#111827;color:#fff;font:13px system-ui,sans-serif;padding:10px 14px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.3);min-width:200px}
@@ -130,7 +131,7 @@ const Z = '2147483647';
   }
 
   function setProgressVisible(visible: boolean) {
-    if (progressHost) progressHost.style.display = visible ? '' : 'none';
+    if (progressHost) progressHost.style.setProperty('display', visible ? 'block' : 'none', 'important');
   }
 
   function removeProgress() {
@@ -173,8 +174,20 @@ const Z = '2147483647';
     return { root: host, unmount: () => host.remove() };
   }
 
+  /**
+   * Our hosts have no light-DOM children (everything is in the shadow root), so site CSS such as
+   * `div:empty { display: none }` (common in Shopify themes) would hide them. Pin their own styles.
+   */
+  function shieldHost(el: HTMLElement) {
+    el.style.setProperty('all', 'initial', 'important');
+    el.style.setProperty('display', 'block', 'important');
+    el.style.setProperty('visibility', 'visible', 'important');
+    el.style.setProperty('opacity', '1', 'important');
+  }
+
   function startRegionSelection(frozen?: string) {
     const host = document.createElement('div');
+    shieldHost(host);
     host.setAttribute('data-snapshare', 'region');
     const shadow = host.attachShadow({ mode: 'open' });
     // High-contrast crosshair: dark outline with a white core, visible on light and dark pages.

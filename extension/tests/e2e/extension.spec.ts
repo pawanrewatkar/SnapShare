@@ -181,6 +181,43 @@ test('region capture works when another extension swallows clicks and Enter keyd
   expect(cap?.height).toBe(150);
 });
 
+test('with DevTools open on the tab, visible-area capture switches to window capture (page + DevTools)', async () => {
+  const { page, tabId } = await fixtureTab();
+  const ctl = await extPage('popup.html');
+  // Stand in for devtools.html, which Chrome loads in a real DevTools window.
+  await ctl.evaluate((id) => { (window as any).__dt = chrome.runtime.connect({ name: `devtools:${id}` }); }, tabId);
+  const recorder = ctx.waitForEvent('page', (p) => p.url().includes('recorder.html'));
+  const res = await send(ctl, { type: 'capture', mode: 'visible', tabId });
+  expect(res.result?.ok).toBe(true);
+  const url = new URL((await recorder).url());
+  expect(url.searchParams.get('src')).toBe('devtools');
+  expect(url.searchParams.get('split')).toBe('visible');
+  // DevTools closed again: back to the normal tab screenshot.
+  await ctl.evaluate(() => (window as any).__dt.disconnect());
+  await page.waitForTimeout(200);
+  const editor = ctx.waitForEvent('page', (p) => p.url().includes('editor.html'));
+  expect((await send(ctl, { type: 'capture', mode: 'visible', tabId })).result?.ok).toBe(true);
+  await editor;
+});
+
+test('region capture works on sites that hide empty divs (e.g. Shopify themes: div:empty { display: none })', async () => {
+  const { page, tabId } = await fixtureTab();
+  await page.addStyleTag({ content: 'div:empty { display: none; }' });
+  const ctl = await extPage('popup.html');
+  await send(ctl, { type: 'capture', mode: 'region', tabId });
+  await page.bringToFront();
+  await page.waitForSelector('[data-snapshare="region"]', { state: 'attached' });
+  const editorPromise = ctx.waitForEvent('page', (p) => p.url().includes('editor.html'));
+  await page.mouse.move(100, 100);
+  await page.mouse.down();
+  await page.mouse.move(300, 250, { steps: 8 });
+  await page.mouse.up();
+  await page.locator('button.ok').click();
+  const cap = await readCapture(ctl, new URL((await editorPromise).url()).searchParams.get('id')!);
+  expect(cap?.width).toBe(200);
+  expect(cap?.height).toBe(150);
+});
+
 test('capturing a browser-internal page fails with a clear message', async () => {
   const p = await ctx.newPage();
   await p.goto('chrome://version');

@@ -78,3 +78,9 @@ mkdirSync(join(root, 'release'), { recursive: true });
 const out = join(root, 'release', `snapshare-extension-${manifest.version}.zip`);
 writeFileSync(out, Buffer.concat([...locals, cd, end]));
 console.log(`Wrote ${relative(root, out)} (${centrals.length / 2} files)`);
+// Copy for the download website (site/public is served by Vercel); release/ keeps every version.
+const latest = join(root, 'site', 'public', 'snapshare-latest.zip');
+mkdirSync(join(root, 'site', 'public'), { recursive: true });
+writeFileSync(latest, readFileSync(out));
+writeFileSync(join(root, 'site', 'public', 'version.json'), JSON.stringify({ version: manifest.version, size: readFileSync(out).length }) + '\n');
+console.log(`Copied to ${relative(root, latest)}`);

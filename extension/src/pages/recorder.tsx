@@ -56,7 +56,7 @@ async function bitmapToPng(bmp: ImageBitmap, crop?: { x: number; y: number; widt
 }
 
 /** Saves the screenshot, then lets the service worker upload it to Drive and open the editor. */
-async function saveScreenShot(blob: Blob, width: number, height: number, split: boolean) {
+async function saveScreenShot(blob: Blob, width: number, height: number, split: boolean, devtools = false) {
   const settings = await getSettings();
   const id = newId();
   await putCapture({
@@ -64,7 +64,7 @@ async function saveScreenShot(blob: Blob, width: number, height: number, split: 
     kind: 'screenshot',
     blob,
     mimeType: 'image/png',
-    filename: buildFilename(settings.filenamePattern, { title: split ? 'Split view' : 'Screen', kind: 'screenshot' }),
+    filename: buildFilename(settings.filenamePattern, { title: devtools ? 'Page and DevTools' : split ? 'Split view' : 'Screen', kind: 'screenshot' }),
     size: blob.size,
     width,
     height,
@@ -72,7 +72,7 @@ async function saveScreenShot(blob: Blob, width: number, height: number, split: 
     createdAt: Date.now(),
     parentId: null,
     sourceUrl: null,
-    sourceTitle: split ? 'Split view capture' : 'Screen capture',
+    sourceTitle: devtools ? 'Page with DevTools' : split ? 'Split view capture' : 'Screen capture',
     cloud: null,
   });
   const res = (await chrome.runtime.sendMessage({ type: 'screen:captured', captureId: id }).catch(() => null)) as { ok?: boolean } | null;
@@ -97,7 +97,7 @@ function chooseDesktop(): Promise<string | null> {
   });
 }
 
-function ScreenScreenshot({ split, auto }: { split: 'visible' | 'region' | null; auto?: boolean }) {
+function ScreenScreenshot({ split, auto, devtools = false }: { split: 'visible' | 'region' | null; auto?: boolean; devtools?: boolean }) {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [shot, setShot] = useState<ImageBitmap | null>(null); // region mode: image to crop
@@ -152,7 +152,7 @@ function ScreenScreenshot({ split, auto }: { split: 'visible' | 'region' | null;
         return;
       }
       if (win.id !== undefined) await chrome.windows.update(win.id, { state: 'normal' }).catch(() => undefined);
-      await saveScreenShot(await bitmapToPng(bmp), bmp.width, bmp.height, !!split);
+      await saveScreenShot(await bitmapToPng(bmp), bmp.width, bmp.height, !!split, devtools);
     } catch (e) {
       setErr(displayMediaError(e));
       const win = await thisWindow().catch(() => null);
@@ -169,10 +169,10 @@ function ScreenScreenshot({ split, auto }: { split: 'visible' | 'region' | null;
         bitmap={shot}
         onCancel={() => window.close()}
         onCapture={async (r) => {
-          await saveScreenShot(await bitmapToPng(shot, r), r.width, r.height, !!split);
+          await saveScreenShot(await bitmapToPng(shot, r), r.width, r.height, !!split, devtools);
         }}
         onCaptureAll={async () => {
-          await saveScreenShot(await bitmapToPng(shot), shot.width, shot.height, !!split);
+          await saveScreenShot(await bitmapToPng(shot), shot.width, shot.height, !!split, devtools);
         }}
       />
     );
@@ -180,8 +180,13 @@ function ScreenScreenshot({ split, auto }: { split: 'visible' | 'region' | null;
   return (
     <Centered>
       <IconMonitor width={40} height={40} className="text-brand-600" />
-      <h1 className="text-xl font-semibold">{split ? 'Capture your split view' : 'Capture your screen or a window'}</h1>
-      {split ? (
+      <h1 className="text-xl font-semibold">{devtools ? 'Capture the page with DevTools' : split ? 'Capture your split view' : 'Capture your screen or a window'}</h1>
+      {devtools ? (
+        <p className="max-w-md rounded bg-brand-50 p-3 text-sm text-brand-700">
+          DevTools is open. Click the button, choose <b>Window</b> and pick the Chrome window showing your page and DevTools, then click <b>Share</b>
+          {split === 'region' ? ' — then drag to select the area you want.' : '.'}
+        </p>
+      ) : split ? (
         <p className="max-w-md rounded bg-brand-50 p-3 text-sm text-brand-700">
           Your tab is in split view. Click the button, choose <b>Window</b> and pick the Chrome window showing your split pages, then click <b>Share</b>. All panes are captured in one image
           {split === 'region' ? ' — then drag to select the area you want.' : '.'}
@@ -603,7 +608,7 @@ function RecorderPage() {
       <header className="border-b border-slate-200 bg-white px-6 py-3 dark:border-slate-800 dark:bg-slate-900">
         <Logo />
       </header>
-      {action === 'screenshot' && <ScreenScreenshot split={params.get('split') === 'visible' || params.get('split') === 'region' ? (params.get('split') as 'visible' | 'region') : null} auto={params.get('auto') === '1'} />}
+      {action === 'screenshot' && <ScreenScreenshot split={params.get('split') === 'visible' || params.get('split') === 'region' ? (params.get('split') as 'visible' | 'region') : null} auto={params.get('auto') === '1'} devtools={params.get('src') === 'devtools'} />}
       {action === 'record' && <ScreenRecorder recordingId={params.get('rid') ?? ''} mic={params.get('mic') === '1'} audio={params.get('audio') === '1'} split={params.get('split') === '1'} onDone={onDone} />}
       {action === 'preview' && <VideoPreview id={previewId} />}
       {action === 'empty' && (

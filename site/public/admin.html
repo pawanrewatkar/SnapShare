@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex" /><title>SnapShare – Downloads</title>
+<style>
+body{font:15px/1.5 system-ui,Segoe UI,sans-serif;background:#0b1020;color:#e8ecf8;margin:0;display:grid;place-items:start center;min-height:100vh}
+.box{width:min(560px,92vw);margin-top:60px;background:#121a33;border:1px solid #24305a;border-radius:16px;padding:28px}
+h1{margin:0 0 16px;font-size:22px}input,button{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #24305a}input{background:#0b1020;color:#e8ecf8;width:100%;box-sizing:border-box}
+button{background:#6366f1;color:#fff;border:0;font-weight:700;cursor:pointer;margin-top:10px}.err{color:#f87171;margin-top:10px}
+.big{font-size:56px;font-weight:800;color:#22d3ee;line-height:1}.row{display:flex;justify-content:space-between;border-bottom:1px solid #24305a;padding:6px 0}
+.bar{height:8px;background:#6366f1;border-radius:4px;margin-top:4px}.muted{color:#9aa6c7}.top{display:flex;justify-content:space-between;align-items:center}
+</style>
+</head>
+<body>
+<div class="box">
+  <div id="login">
+    <h1>Downloads – admin</h1>
+    <form id="f"><input id="p" type="password" placeholder="Admin password" autocomplete="current-password" required /><button>Sign in</button></form>
+    <div class="err" id="e"></div>
+  </div>
+  <div id="stats" hidden>
+    <div class="top"><h1>Downloads</h1><button id="out" style="margin:0;background:#24305a">Sign out</button></div>
+    <div class="big" id="total">0</div><div class="muted">total downloads</div>
+    <div style="display:flex;gap:30px;margin:18px 0"><div><b id="today">0</b> <span class="muted">today</span></div><div><b id="week">0</b> <span class="muted">last 7 days</span></div><div><b id="month">0</b> <span class="muted">last 30 days</span></div></div>
+    <h3>Last 30 days</h3><div id="days"></div>
+  </div>
+</div>
+<script>
+const KEY = 'ss-admin';
+const $ = (id) => document.getElementById(id);
+async function load(pass) {
+  const r = await fetch('/api/stats', { headers: { Authorization: 'Bearer ' + pass } });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Failed');
+  sessionStorage.setItem(KEY, pass);
+  $('login').hidden = true; $('stats').hidden = false;
+  $('total').textContent = d.total;
+  const days = []; const now = new Date();
+  for (let i = 0; i < 30; i++) { const k = new Date(now - i * 864e5).toISOString().slice(0, 10); days.push([k, Number(d.daily[k] || 0)]); }
+  const sum = (n) => days.slice(0, n).reduce((a, [, c]) => a + c, 0);
+  $('today').textContent = sum(1); $('week').textContent = sum(7); $('month').textContent = sum(30);
+  const max = Math.max(1, ...days.map(([, c]) => c));
+  $('days').innerHTML = days.map(([k, c]) => `<div class="row"><span class="muted">${k}</span><b>${c}</b></div><div class="bar" style="width:${(c / max) * 100}%"></div>`).join('');
+}
+$('f').onsubmit = (e) => { e.preventDefault(); $('e').textContent = ''; load($('p').value).catch((x) => ($('e').textContent = x.message)); };
+$('out').onclick = () => { sessionStorage.removeItem(KEY); location.reload(); };
+const saved = sessionStorage.getItem(KEY); if (saved) load(saved).catch(() => sessionStorage.removeItem(KEY));
+</script>
+</body>
+</html>

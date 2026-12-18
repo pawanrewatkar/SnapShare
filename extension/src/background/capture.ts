@@ -243,8 +243,38 @@ async function captureScreen(split?: 'visible' | 'region'): Promise<CaptureResul
   return { ok: true };
 }
 
+/** Tabs whose DevTools (Inspect) is open, reported by devtools.html through a port per DevTools window. */
+const workerStartedAt = Date.now();
+const inspectedTabs = new Map<number, number>(); // tabId → open DevTools count
+chrome.runtime.onConnect.addListener((port) => {
+  const m = /^devtools:(\d+)$/.exec(port.name);
+  if (!m || port.sender?.id !== chrome.runtime.id) return;
+  const tabId = Number(m[1]);
+  inspectedTabs.set(tabId, (inspectedTabs.get(tabId) ?? 0) + 1);
+  port.onDisconnect.addListener(() => {
+    const n = (inspectedTabs.get(tabId) ?? 1) - 1;
+    if (n > 0) inspectedTabs.set(tabId, n);
+    else inspectedTabs.delete(tabId);
+  });
+});
+
+/** True when DevTools is open for the tab (or, with no tab known, for any tab — e.g. an undocked DevTools window has focus). */
+async function devToolsOpen(tabId?: number): Promise<boolean> {
+  // Service worker just woke up: give open DevTools pages a moment to reconnect.
+  if (inspectedTabs.size === 0 && Date.now() - workerStartedAt < 2000) await sleep(400);
+  if (tabId !== undefined) return inspectedTabs.has(tabId);
+  const active = await platform.getActiveTab();
+  return active ? inspectedTabs.has(active.id) : inspectedTabs.size > 0;
+}
+
 export async function runCapture(mode: CaptureMode, tabId?: number): Promise<CaptureResult> {
   if (busy && mode !== 'screen') return { ok: false, error: 'Another capture is in progress' };
+  // DevTools open: a tab screenshot never contains it, so capture the Chrome window instead
+  // (Chrome's picker → Window), giving page + Inspect panel in one image.
+  if ((mode === 'visible' || mode === 'region') && (await devToolsOpen(tabId))) {
+    await openRecorderWindow({ action: 'screenshot', split: mode, src: 'devtools', auto: '1' });
+    return { ok: true };
+  }
   // Split view: one tab can't show both panes. The recorder window opens Chrome's window picker
   // by itself (desktopCapture can't be called from the service worker without a target tab).
   if ((mode === 'visible' || mode === 'region') && (await splitViewShown(tabId))) {

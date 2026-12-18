@@ -48,6 +48,7 @@ export default defineConfig(({ mode }) => {
           recorder: resolve(import.meta.dirname, 'recorder.html'),
           offscreen: resolve(import.meta.dirname, 'offscreen.html'),
           permissions: resolve(import.meta.dirname, 'permissions.html'),
+          devtools: resolve(import.meta.dirname, 'devtools.html'),
           background: resolve(import.meta.dirname, 'src/background/index.ts'),
         },
         output: {

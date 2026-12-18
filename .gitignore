@@ -4,6 +4,7 @@ dist/
 out/
 coverage/
 *.zip
+!site/public/snapshare-latest.zip
 .env
 .env.*
 !.env.example
